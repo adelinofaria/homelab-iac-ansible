@@ -1,0 +1,103 @@
+---
+# file: tasks/mqtt01.yml
+- name: Running mqtt01.yml playbook
+  when: ansible_hostname == 'mqtt01'
+  block:
+    - name: Import role lxc
+      ansible.builtin.include_role:
+        name: lxc
+
+    - name: RabbitMQ - Install required system packages
+      ansible.builtin.apt:
+        name:
+          - curl
+          - gnupg
+          - apt-transport-https
+        update_cache: true
+
+    - name: RabbitMQ - Download sign key, Team RabbitMQ
+      ansible.builtin.apt_key:
+        url: https://keys.openpgp.org/vks/v1/by-fingerprint/0A9AF2115F4687BD29803A206B73A36E6026DFCA
+        state: present
+
+    - name: RabbitMQ - Download sign key, Cloudsmith modern Erlang
+      ansible.builtin.apt_key:
+        url: https://github.com/rabbitmq/signing-keys/releases/download/3.0/cloudsmith.rabbitmq-erlang.E495BB49CC4BBE5B.key
+        state: present
+
+    - name: RabbitMQ - Download sign key, Cloudsmith RabbitMQ
+      ansible.builtin.apt_key:
+        url: https://github.com/rabbitmq/signing-keys/releases/download/3.0/cloudsmith.rabbitmq-server.9F4587F226208342.key
+        state: present
+
+    - name: RabbitMQ - Add apt source for Erlang/OTP
+      ansible.builtin.apt_repository:
+        repo: deb https://ppa1.rabbitmq.com/rabbitmq/rabbitmq-erlang/deb/debian bookworm main
+
+    - name: RabbitMQ - Add apt source for Erlang/OTP - Redundant
+      ansible.builtin.apt_repository:
+        repo: deb https://ppa2.rabbitmq.com/rabbitmq/rabbitmq-erlang/deb/debian bookworm main
+
+    - name: RabbitMQ - Add apt source for RabbitMQ
+      ansible.builtin.apt_repository:
+        repo: deb https://ppa1.rabbitmq.com/rabbitmq/rabbitmq-server/deb/debian bookworm main
+
+
+    - name: RabbitMQ - Add apt source for RabbitMQ - Redundant
+      ansible.builtin.apt_repository:
+        repo: deb https://ppa2.rabbitmq.com/rabbitmq/rabbitmq-server/deb/debian bookworm main
+
+    - name: RabbitMQ - Update apt and install
+      ansible.builtin.apt:
+        name:
+          - erlang-base
+          - erlang-asn1
+          - erlang-crypto
+          - erlang-eldap
+          - erlang-ftp
+          - erlang-inets
+          - erlang-mnesia
+          - erlang-os-mon
+          - erlang-parsetools
+          - erlang-public-key
+          - erlang-runtime-tools
+          - erlang-snmp
+          - erlang-ssl
+          - erlang-syntax-tools
+          - erlang-tftp
+          - erlang-tools
+          - erlang-xmerl
+        update_cache: true
+      notify: Reboot lxc
+
+    - name: RabbitMQ - Update apt and install
+      ansible.builtin.apt:
+        name:
+          - rabbitmq-server
+        update_cache: true
+      notify: Reboot lxc
+
+    - name: RabbitMQ - Add user rabbit
+      ansible.builtin.command:
+        cmd: rabbitmqctl add_user {{ vault_rabbitmq_username }} {{ vault_rabbitmq_password }}
+      register: cmd_add_user_output
+      changed_when: cmd_add_user_output.rc == 0
+      failed_when: false
+
+    - name: RabbitMQ - Set user administrator tag
+      ansible.builtin.command:
+        cmd: rabbitmqctl set_user_tags {{ vault_rabbitmq_username }} administrator
+      register: cmd_set_user_tags_output
+      changed_when: cmd_set_user_tags_output.rc != 0
+
+    - name: RabbitMQ - Enable rabbitmq_mqtt plugin
+      ansible.builtin.command:
+        cmd: rabbitmq-plugins enable rabbitmq_mqtt
+      register: cmd_output
+      changed_when: cmd_output.rc != 0
+
+    - name: RabbitMQ - Start service
+      ansible.builtin.systemd_service:
+        name: rabbitmq-server
+        enabled: true
+        state: started
