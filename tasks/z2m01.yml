@@ -1,0 +1,86 @@
+---
+# file: tasks/z2m01.yml
+- name: Running z2m01.yml playbook
+  when: ansible_hostname == 'z2m01'
+  block:
+    - name: Import role lxc
+      ansible.builtin.include_role:
+        name: lxc
+
+    - name: Zigbee2MQTT - Download npm script
+      ansible.builtin.uri:
+        url: https://deb.nodesource.com/setup_20.x
+        return_content: yes
+      register: npm_installer
+
+    - name: Zigbee2MQTT - Run npm script
+      ansible.builtin.shell:
+        cmd: sh -s -- -y
+        stdin: "{{ npm_installer.content }}"
+
+    - name: Zigbee2MQTT - Install required system packages
+      ansible.builtin.apt:
+        name:
+          - nodejs
+          - git
+          - make
+          - g++
+          - gcc
+          - libsystemd-dev
+        update_cache: true
+
+    - name: Zigbee2MQTT - Install pnpm
+      ansible.builtin.command:
+        cmd: npm install -g pnpm
+      register: cmd_npm_install
+      changed_when: cmd_npm_install.rc != 0
+
+    - name: Zigbee2MQTT - Create directory for zigbee2mqtt
+      ansible.builtin.file:
+        path: /opt/zigbee2mqtt
+        state: directory
+
+    - name: Zigbee2MQTT - Clone Zigbee2MQTT repository
+      ansible.builtin.git:
+        repo: https://github.com/Koenkk/zigbee2mqtt.git
+        dest: /opt/zigbee2mqtt
+        accept_newhostkey: true
+        single_branch: true
+
+    - name: Zigbee2MQTT - Install packages based on package.json.
+      community.general.pnpm:
+        path: /opt/zigbee2mqtt
+
+    - name: Zigbee2MQTT - pnpm build
+      ansible.builtin.command:
+        cmd: pnpm run build
+      args:
+        chdir: /opt/zigbee2mqtt
+      register: cmd_pnpm_run_build
+      changed_when: cmd_pnpm_run_build.rc != 0
+
+    - name: Zigbee2MQTT - Copy configuration.yml file
+      ansible.builtin.template:
+        src: templates/z2m/configuration.yml.j2
+        dest: /opt/zigbee2mqtt/data/configuration.yaml
+        mode: 0600
+      vars:
+        rabbitmq_username: "{{ vault_rabbitmq_username }}"
+        rabbitmq_password: "{{ vault_rabbitmq_password }}"
+        z2m_serial_port: "{{ vault_z2m_serial_port }}"
+      register: _z2m_copy_configuration_yml
+
+    - name: Zigbee2MQTT - Running as a daemon with systemctl
+      ansible.builtin.copy:
+        src: files/z2m/zigbee2mqtt.service
+        dest: /etc/systemd/system/zigbee2mqtt.service
+        mode: 0644
+      changed_when: false
+
+    - name: Zigbee2MQTT - Start z2m service
+      ansible.builtin.systemd_service:
+        name: zigbee2mqtt
+        enabled: true
+        state: started
+
+# https://www.zigbee2mqtt.io/guide/installation/01_linux.html#optional-running-as-a-daemon-with-systemctl

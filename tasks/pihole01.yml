@@ -59,7 +59,7 @@
     - name: Copy custom.list with owner and permissions
       ansible.builtin.copy:
         src: files/pihole/custom.list
-        dest: /etc/pihole/custom.list
+        dest: /etc/pihole/hosts/custom.list
         mode: 0644
       register: customlist_file
 

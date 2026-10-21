@@ -1,3 +1,27 @@
+# Pi-hole: A black hole for Internet advertisements
+# (c) 2026 Pi-hole, LLC (https://pi-hole.net)
+# Network-wide ad blocking via your own hardware.
+#
+# Custom DNS entries (HOSTS file)
+#
+##################################################################################
+#                                                                                #
+#                     FILE AUTOMATICALLY POPULATED BY PI-HOLE                    #
+#    ANY CHANGES MADE TO THIS FILE WILL BE LOST WHEN THE CONFIGURATION CHANGES   #
+#                                                                                #
+#            IF YOU WISH TO CHANGE ANY OF THESE VALUES, CHANGE THEM IN           #
+#                             /etc/pihole/pihole.toml                            #
+#                             and restart pihole-FTL                             #
+#                                                                                #
+#           ANY OTHER CHANGES SHOULD BE MADE IN A SEPARATE CONFIG FILE           #
+#                       WITHIN /etc/dnsmasq.d/yourname.conf                      #
+#    (make sure misc.etc_dnsmasq_d is set to true in /etc/pihole/pihole.toml)    #
+#                                                                                #
+#                     Last updated: 2026-04-15 08:17:18 WEST                     #
+#                               by FTL version v6.6                              #
+#                                                                                #
+##################################################################################
+
 192.168.1.2 pihole01
 192.168.1.3 unbound01
 192.168.1.4 ddns01
@@ -5,6 +29,7 @@
 192.168.1.6 auth01
 192.168.1.7 vpn01
 192.168.1.8 pve01
+192.168.1.9 pve02
 192.168.1.12 webserver01
 192.168.1.14 mqtt01
 192.168.1.16 logs01
@@ -20,3 +45,7 @@
 192.168.1.31 transmission01
 192.168.1.32 nzbget01
 192.168.1.33 bazarr01
+192.168.1.34 z2m01
+192.168.1.35 docs01
+
+# There are 25 entries in this file

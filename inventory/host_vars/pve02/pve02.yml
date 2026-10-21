@@ -1,0 +1,5 @@
+---
+# file: inventory/host_vars/pve02.yml
+ansible_host: 192.168.1.9
+api_user: root@pam
+api_password: "{{ vault_api_password }}"

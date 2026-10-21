@@ -1,0 +1,36 @@
+---
+# file: tasks/docs01.yml
+- name: Running docs01.yml playbook
+  when: ansible_hostname == 'docs01'
+  block:
+    - name: Import role lxc
+      ansible.builtin.include_role:
+        name: lxc
+    - name: Import role docker
+      ansible.builtin.include_role:
+        name: docker
+
+    # File directory config
+
+    - name: Docmost - Create project folder
+      ansible.builtin.file:
+        path: docmost
+        mode: '0755'
+        state: directory
+
+    - name: Docmost - Copy docker-compose.yml file
+      ansible.builtin.template:
+        src: templates/docmost/docker-compose.yml.j2
+        dest: docmost/docker-compose.yml
+        mode: '0644'
+      vars:
+        docmost_app_url: "https://docs.adelinofaria.me"
+        docmost_app_secret: "{{ vault_app_secret }}"
+        docmost_postgres_password: "{{ vault_postgres_password }}"
+
+    # Starting container
+
+    - name: Docmost - Compose up
+      community.docker.docker_compose_v2:
+        project_src: docmost
+      register: output

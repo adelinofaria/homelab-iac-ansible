@@ -11,17 +11,17 @@
       ansible.builtin.apt:
         pkg:
           - curl
-          - gnupg
+          - gnupg2
         update_cache: true
 
     - name: Plex - Download gpg key
       ansible.builtin.apt_key:
-        url: https://downloads.plex.tv/plex-keys/PlexSign.key
+        url: https://downloads.plex.tv/plex-keys/PlexSign.v2.key
         state: present
 
     - name: Ples - Add apt source
       ansible.builtin.apt_repository:
-        repo: deb https://downloads.plex.tv/repo/deb public main
+        repo: deb https://repo.plex.tv/deb/ public main
         state: present
 
     - name: Plex - Add cgroup rule

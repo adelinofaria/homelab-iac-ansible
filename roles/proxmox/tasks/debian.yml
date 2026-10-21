@@ -1,10 +1,30 @@
 ---
 # roles/proxmox/tasks/debian.yml
-- name: Ensure python3-proxmoxer is present for debian
+- name: Install python3-pip and python3-requests
+  ansible.builtin.apt:
+    name:
+      - python3-pip
+      - python3-requests
+    update_cache: yes
+    cache_valid_time: 3600
+
+- name: Remove old apt version of proxmoxer (only has 1.2.0)
   ansible.builtin.apt:
     name: python3-proxmoxer
+    state: absent
+
+- name: Install proxmoxer 2.2.0 via pip (system-wide)
+  ansible.builtin.pip:
+    name: proxmoxer
+    version: 2.2.0
     state: present
-- name: Ensure python3-requests is present for debian
-  ansible.builtin.apt:
-    name: python3-requests
-    state: present
+    break_system_packages: yes
+
+- name: Verify proxmoxer installation
+  ansible.builtin.command: python3 -c "import proxmoxer; print(proxmoxer.__version__)"
+  register: proxmoxer_version
+  changed_when: false
+
+- name: Display installed version
+  ansible.builtin.debug:
+    msg: "Proxmoxer {{ proxmoxer_version.stdout }} installed successfully"

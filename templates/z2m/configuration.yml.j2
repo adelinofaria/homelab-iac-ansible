@@ -1,0 +1,86 @@
+# Indicates the configuration version (used by configuration migrations)
+version: 4
+
+# Home Assistant integration (MQTT discovery)
+homeassistant:
+    enabled: false
+
+# Enable the frontend, runs on port 8080 by default
+frontend:
+    enabled: true
+    # Optional, default: zigbee2mqtt-frontend, possible: zigbee2mqtt-frontend, zigbee2mqtt-windfront
+    package: zigbee2mqtt-windfront
+    # Optional, default: 8080
+    # port: 8080
+    # Optional, empty by default to listen on both IPv4 and IPv6. Opens a unix socket when given a path instead of an address (e.g. '/run/zigbee2mqtt/zigbee2mqtt.sock')
+    # Don't set this if you use Docker or the Home Assistant add-on unless you're sure the chosen IP is available inside the container
+    # host: 0.0.0.0
+    # Optional, enables authentication, disabled by default, cleartext (no hashing required)
+    # auth_token: your-secret-token
+    # Optional, url on which the frontend can be reached, currently only used for the Home Assistant device configuration page
+    url: 'https://z2m.adelinofaria.me'
+    # Optional, certificate file path for exposing HTTPS. The sibling property 'ssl_key' must be set for HTTPS to be activated
+    # ssl_cert: /config/etc/letsencrypt/live/mydomain.com/fullchain.pem
+    # Optional, private key file path for exposing HTTPS. The sibling property 'ssl_cert' must be set for HTTPS to be activated
+    # ssl_key: /config/etc/letsencrypt/live/mydomain.com/privkey.pem
+    # Optional, base URL for the frontend, when served from a subpath, e.g. behind the proxy. Default value is '/'
+    # base_url: /zigbee2mqtt
+    # Optional, list of regular expressions to hide notifications, the example below hides notifications for failed device pings
+    # notification_filter:
+    #     - 'z2m: Failed to ping.*'
+    # Optional, if true, the frontend UI is not served, only the WebSocket is maintained by
+    # Zigbee2MQTT (you are required to serve a standalone UI yourself as needed).
+    # disable_ui_serving: false
+
+# MQTT settings
+mqtt:
+    # MQTT base topic for zigbee2mqtt MQTT messages
+    base_topic: zigbee2mqtt
+    # MQTT server URL
+    server: 'mqtt://mqtt01:1883'
+    # MQTT server authentication, uncomment if required:
+    user: {{ vault_rabbitmq_username }}
+    password: {{ vault_rabbitmq_password }}
+
+# Serial settings, only required when Zigbee2MQTT fails to start with:
+#   USB adapter discovery error (No valid USB adapter found).
+#   Specify valid 'adapter' and 'port' in your configuration.
+serial:
+    # Location of the adapter
+    # USB adapters - use format "port: /dev/serial/by-id/XXX"
+    # Ethernet adapters - use format "port: tcp://192.168.1.12:6638"
+    port: {{ vault_z2m_serial_port }}
+    # Adapter type, allowed values: `zstack`, `ember`, `deconz`, `zigate` or `zboss`
+    adapter: ezsp
+
+# Periodically check whether devices are online/offline
+# availability:
+#     enabled: false
+
+# Advanced settings
+advanced:
+    # channel: 11
+    # Let Zigbee2MQTT generate a network key on first start
+    network_key: GENERATE
+    # Let Zigbee2MQTT generate a pan_id on first start
+    pan_id: GENERATE
+    # Let Zigbee2MQTT generate a ext_pan_id on first start
+    ext_pan_id: GENERATE
+    # Optional: state caching, MQTT message payload will contain all attributes, not only changed ones.
+    # Has to be true when integrating via Home Assistant (default: true)
+    cache_state: true
+    # Optional: persist cached state, only used when cache_state: true (default: true)
+    cache_state_persistent: true
+    # Optional: send cached state on startup, only used when cache_state_persistent: true (default: true)
+    cache_state_send_on_startup: true
+    # Optional: Add a last_seen attribute to MQTT messages, contains date/time of last Zigbee message
+    # possible values are: disable (default), ISO_8601, ISO_8601_local, epoch (default: disable)
+    last_seen: ISO_8601
+    # Optional: Add an elapsed attribute to MQTT messages, contains milliseconds since the previous msg (default: false)
+    elapsed: false
+    # Optional: MQTT output type: json, attribute or attribute_and_json (default: shown below)
+    # Examples when 'state' of a device is published
+    # json: topic: 'zigbee2mqtt/my_bulb' payload '{"state": "ON"}'
+    # attribute: topic 'zigbee2mqtt/my_bulb/state' payload 'ON"
+    # attribute_and_json: both json and attribute (see above)
+    output: 'json'

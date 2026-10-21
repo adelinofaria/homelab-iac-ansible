@@ -1,6 +1,7 @@
 # file: inventory/hosts
 [pve]
 pve01
+pve02
 
 [lxc]
 pihole01 # -> dns01
@@ -23,6 +24,8 @@ transmission01
 nzbget01
 bazarr01
 mqtt01
+z2m01
+docs01
 
 [kvm]
 homeassistant01
@@ -30,6 +33,7 @@ homeassistant01
 [docker]
 ddns01
 webserver01
+docs01
 
 # Operating Systems
 
@@ -58,3 +62,5 @@ transmission01
 nzbget01
 bazarr01
 mqtt01
+z2m01
+docs01
