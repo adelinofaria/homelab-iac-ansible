@@ -26,6 +26,7 @@ bazarr01
 mqtt01
 z2m01
 docs01
+hermes01
 
 [kvm]
 homeassistant01
@@ -64,3 +65,4 @@ bazarr01
 mqtt01
 z2m01
 docs01
+hermes01

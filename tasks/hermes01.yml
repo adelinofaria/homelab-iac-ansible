@@ -1,0 +1,180 @@
+---
+# Hermes Agent (Nous Research) - native install on a Debian 12 LXC, no Docker.
+#
+# Three-step run:
+#   1) Run your main playbook as usual (installs Hermes, gateway left off).
+#   2) On the LXC:  su - hermes  &&  hermes setup
+#   3) Re-run with:  -e hermes_enable_gateway=true
+#
+# Take a Proxmox snapshot of the LXC before step 1 and again after step 2.
+
+- name: Running hermes01.yml playbook
+  when: ansible_hostname == 'hermes01'
+  vars:
+    hermes_user: hermes
+    hermes_home: "/home/{{ hermes_user }}"
+    hermes_bin: "{{ hermes_home }}/.local/bin/hermes"
+
+    hermes_installer_url: "https://hermes-agent.nousresearch.com/install.sh"
+    hermes_installer_path: "/tmp/hermes-install.sh"
+    # Optional: pin the installer you reviewed. Leave empty to only print the hash.
+    hermes_installer_sha256: ""
+
+    # true = skip Chromium/browser tools (no temporary sudo needed, lighter on RAM)
+    hermes_skip_browser: false
+
+    # Phase 3 switch: install and start the gateway as a systemd service
+    hermes_enable_gateway: false
+    # Foreground command the official `hermes gateway install --system` unit uses
+    hermes_gateway_exec: "{{ hermes_bin }} gateway run --replace"
+
+  block:
+    - name: Import role lxc
+      ansible.builtin.include_role:
+        name: lxc
+
+    # ------------------------------------------------------------------ prereqs
+    - name: Install prerequisites (git, curl, xz-utils, sudo, acl)
+      ansible.builtin.apt:
+        name:
+          - git
+          - curl
+          - xz-utils
+          - sudo
+          - acl            # lets Ansible become the unprivileged hermes user
+          - ca-certificates
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Create dedicated hermes user
+      ansible.builtin.user:
+        name: "{{ hermes_user }}"
+        home: "{{ hermes_home }}"
+        shell: /bin/bash
+        create_home: true
+        state: present
+
+    # ---------------------------------------------------------------- installer
+    - name: Check whether Hermes is already installed
+      ansible.builtin.stat:
+        path: "{{ hermes_bin }}"
+      register: hermes_installed
+
+    - name: Download and run the installer
+      when: not hermes_installed.stat.exists
+      block:
+        - name: Download the official installer
+          ansible.builtin.get_url:
+            url: "{{ hermes_installer_url }}"
+            dest: "{{ hermes_installer_path }}"
+            owner: "{{ hermes_user }}"
+            mode: "0700"
+            checksum: "{{ ('sha256:' + hermes_installer_sha256) if hermes_installer_sha256 | length > 0 else omit }}"
+            force: true
+
+        - name: Get installer SHA-256
+          ansible.builtin.stat:
+            path: "{{ hermes_installer_path }}"
+            checksum_algorithm: sha256
+          register: installer_stat
+
+        - name: Show installer SHA-256 (review the script, then pin it in hermes_installer_sha256)
+          ansible.builtin.debug:
+            msg: "Installer sha256: {{ installer_stat.stat.checksum }}"
+
+        - name: Grant temporary passwordless sudo (needed for Chromium system libraries)
+          ansible.builtin.copy:
+            dest: "/etc/sudoers.d/90-{{ hermes_user }}-install"
+            content: "{{ hermes_user }} ALL=(ALL) NOPASSWD:ALL\n"
+            mode: "0440"
+            validate: "visudo -cf %s"
+          when: not hermes_skip_browser
+
+        - name: Run installer as hermes user (setup wizard skipped, run it by hand later)
+          ansible.builtin.command:
+            cmd: >-
+              bash {{ hermes_installer_path }} --skip-setup
+              {{ '--skip-browser' if hermes_skip_browser else '' }}
+            creates: "{{ hermes_bin }}"
+          become: true
+          become_user: "{{ hermes_user }}"
+          environment:
+            HOME: "{{ hermes_home }}"
+            PATH: "{{ hermes_home }}/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+      always:
+        - name: Remove temporary sudo
+          ansible.builtin.file:
+            path: "/etc/sudoers.d/90-{{ hermes_user }}-install"
+            state: absent
+
+        - name: Remove installer script
+          ansible.builtin.file:
+            path: "{{ hermes_installer_path }}"
+            state: absent
+
+    # ------------------------------------------------------------------- checks
+    - name: Run hermes doctor
+      ansible.builtin.command: "{{ hermes_bin }} doctor"
+      become: true
+      become_user: "{{ hermes_user }}"
+      environment:
+        HOME: "{{ hermes_home }}"
+        PATH: "{{ hermes_home }}/.local/bin:/usr/local/bin:/usr/bin:/bin"
+      register: hermes_doctor
+      changed_when: false
+      failed_when: false
+
+    - name: Show hermes doctor output (provider warnings are expected before `hermes setup`)
+      ansible.builtin.debug:
+        var: hermes_doctor.stdout_lines
+
+    # ------------------------------------------------------------------ gateway
+    - name: Install gateway systemd service
+      when: hermes_enable_gateway | bool
+      block:
+        - name: Write hermes-gateway.service
+          ansible.builtin.copy:
+            dest: /etc/systemd/system/hermes-gateway.service
+            mode: "0644"
+            content: |
+              [Unit]
+              Description=Hermes Agent Gateway
+              Wants=network-online.target
+              After=network-online.target
+              StartLimitIntervalSec=600
+              StartLimitBurst=5
+
+              [Service]
+              Type=simple
+              User={{ hermes_user }}
+              Group={{ hermes_user }}
+              WorkingDirectory={{ hermes_home }}
+              Environment=HOME={{ hermes_home }}
+              Environment=PATH={{ hermes_home }}/.local/bin:/usr/local/bin:/usr/bin:/bin
+              ExecStart={{ hermes_gateway_exec }}
+              Restart=on-failure
+              RestartSec=10
+              NoNewPrivileges=true
+              PrivateTmp=true
+              StandardOutput=journal
+              StandardError=journal
+
+              [Install]
+              WantedBy=multi-user.target
+          register: hermes_gateway_unit
+
+        - name: Enable and start hermes-gateway (restart if the unit file changed)
+          ansible.builtin.systemd_service:
+            name: hermes-gateway
+            enabled: true
+            state: "{{ 'restarted' if hermes_gateway_unit.changed else 'started' }}"
+            daemon_reload: true
+
+    - name: Next steps
+      ansible.builtin.debug:
+        msg: >-
+          {{ 'Gateway service enabled. Logs: journalctl -u hermes-gateway -f'
+             if hermes_enable_gateway | bool else
+             'Installed. Now run: su - hermes && hermes setup, then re-run this playbook with -e hermes_enable_gateway=true' }}

@@ -150,7 +150,8 @@
     "192.168.1.32 nzbget01",
     "192.168.1.33 bazarr01",
     "192.168.1.34 z2m01",
-    "192.168.1.35 docs01"
+    "192.168.1.35 docs01",
+    "192.168.1.36 hermes01"
   ] ### CHANGED, default = []
 
   # If set, queries for plain names, without dots or domain parts, are never forwarded to

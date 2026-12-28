@@ -3,18 +3,22 @@
 
 - name: Start lxc
   community.general.proxmox:
+    node: "{{ proxmox_lxc_node | default(omit) }}"
     api_host: "{{ proxmox_lxc_api_host }}"
     api_user: "{{ proxmox_lxc_api_user }}"
     api_password: "{{ proxmox_lxc_api_password }}"
     vmid: "{{ proxmox_lxc_vmid }}"
+    hostname: "{{ proxmox_lxc_hostname | default(omit) }}"
     state: started
 
 - name: Restart lxc
   community.general.proxmox:
+    node: "{{ proxmox_lxc_node | default(omit) }}"
     api_host: "{{ proxmox_lxc_api_host }}"
     api_user: "{{ proxmox_lxc_api_user }}"
     api_password: "{{ proxmox_lxc_api_password }}"
     vmid: "{{ proxmox_lxc_vmid }}"
+    hostname: "{{ proxmox_lxc_hostname | default(omit) }}"
     state: restarted
 
 

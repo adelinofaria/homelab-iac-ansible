@@ -50,12 +50,17 @@
         onboot: "{{ proxmox_lxc_onboot }}"
         state: present
 
+    # Pass hostname and node explicitly: a freshly created CT can appear in
+    # /cluster/resources without a "name" key until pvestatd reports it, and the
+    # module falls back to lxc["name"] when hostname is unset (KeyError 'name').
     - name: Start lxc vmid-{{ proxmox_lxc_vmid }}
       community.general.proxmox:
+        node: "{{ proxmox_lxc_node }}"
         api_host: "{{ proxmox_lxc_api_host }}"
         api_user: "{{ proxmox_lxc_api_user }}"
         api_password: "{{ proxmox_lxc_api_password }}"
         vmid: "{{ proxmox_lxc_vmid }}"
+        hostname: "{{ proxmox_lxc_hostname }}"
         state: started
 
 - name: Update block lxc vmid-{{ proxmox_lxc_vmid }}
