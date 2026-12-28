@@ -35,7 +35,7 @@ route:
   repeat_interval: 3h
 
   # A default receiver
-  receiver: 'telegram'
+  receiver: 'discord'
 
   # All the above attributes are inherited by all child routes and can
   # overwritten on each.
@@ -93,8 +93,7 @@ inhibit_rules:
 
 
 receivers:
-- name: 'telegram'
-  telegram_configs:
-    - api_url: https://api.telegram.org
-      bot_token: "{{ telegram_api_key }}"
-      chat_id: {{ telegram_channel }}
+- name: 'discord'
+  discord_configs:
+    - webhook_url: '{{ discord_webhook_url }}'
+      send_resolved: true
