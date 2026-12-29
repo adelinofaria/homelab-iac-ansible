@@ -37,8 +37,7 @@
         dest: /etc/prometheus/alertmanager.yml
         mode: 0644
       vars:
-        telegram_api_key: "{{ vault_telegram_api_key }}"
-        telegram_channel: "{{ vault_telegram_channel }}"
+        discord_webhook_url: "{{ vault_discord_webhook_url }}"
       register: _prometheus_copy_alertmanager_yml
 
     - name: Prometheus - Restart service

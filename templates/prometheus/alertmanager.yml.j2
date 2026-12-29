@@ -93,7 +93,7 @@ inhibit_rules:
 
 
 receivers:
-- name: 'discord'
-  discord_configs:
-    - webhook_url: '{{ discord_webhook_url }}'
-      send_resolved: true
+  - name: 'discord'
+    discord_configs:
+      - webhook_url: '{{ discord_webhook_url }}'
+        send_resolved: true
